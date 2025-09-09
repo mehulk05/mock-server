@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Native WebSocket STOMP Client</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f5f5f5;
+    }
+    
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .status {
+      padding: 10px;
+      border-radius: 4px;
+      margin-bottom: 20px;
+      text-align: center;
+      font-weight: bold;
+    }
+    
+    .connected {
+      background: #d4edda;
+      color: #155724;
+    }
+    
+    .disconnected {
+      background: #f8d7da;
+      color: #721c24;
+    }
+    
+    .message {
+      border: 1px solid #ddd;
+      padding: 15px;
+      margin-bottom: 10px;
+      border-radius: 4px;
+      background: #f8f9fa;
+    }
+    
+    .message.new {
+      animation: slideIn 0.3s ease-out;
+      background: #e3f2fd;
+    }
+    
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 16px;
+      margin-right: 10px;
+      background: #007bff;
+      color: white;
+    }
+    
+    button:hover {
+      opacity: 0.9;
+    }
+    
+    .error {
+      color: red;
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Native WebSocket Inbox Client</h1>
+    
+    <div id="status" class="status disconnected">
+      Disconnected
+    </div>
+    
+    <div id="error" class="error"></div>
+    
+    <div>
+      <button onclick="connectWithNativeWS()">Connect (Native WS)</button>
+      <button onclick="connectWithSockJS()">Connect (SockJS)</button>
+      <button onclick="disconnect()">Disconnect</button>
+    </div>
+    
+    <h3>Messages:</h3>
+    <div id="messages"></div>
+  </div>
+
+  <script>
+    // Configuration
+    const CONFIG = {
+      wsUrl: 'ws://localhost:8082/ws',  // For native WebSocket
+      httpUrl: 'http://localhost:8082', // For SockJS
+      businessId: '1418',
+      authToken: 'Bearer eyJraWQiOiJybHRsNnVmQTFGSEcra2Q4aGIxY2hDa2NLTkRjVGQ3OUg0bmFhb1lBS3p3PSIsImFsZyI6IlJTMjU2In0.eyJzdWIiOiI3YTU1ZTEzYS04ZGY0LTQzNDktYmMwNi02YTdmOGQ4YThmMGIiLCJjdXN0b206cm9sZXMiOiJBZG1pbiIsImVtYWlsX3ZlcmlmaWVkIjp0cnVlLCJpc3MiOiJodHRwczpcL1wvY29nbml0by1pZHAudXMtZWFzdC0yLmFtYXpvbmF3cy5jb21cL3VzLWVhc3QtMl9lN0U0RVBuUlgiLCJjb2duaXRvOnVzZXJuYW1lIjoibWVodWwua290aGFyaUBncm93dGg5OS5jb20iLCJjdXN0b206YnVzaW5lc3NfaWQiOiIxOTY0IiwiYXVkIjoiMXBhcGw4ZTFtMWNzZ3R0bjdpM2dhMzh1bGIiLCJldmVudF9pZCI6ImRiNDQ2MGFjLTE2ZWQtNDM4My04ZWViLWI2MThkNWY4ZWUyZCIsInRva2VuX3VzZSI6ImlkIiwiYXV0aF90aW1lIjoxNzUyMjA2NzUzLCJuYW1lIjoiTWVodWwiLCJleHAiOjE3NTIyNDk5NTMsImlhdCI6MTc1MjIwNjc1MywiZmFtaWx5X25hbWUiOiJLb3RoYXJpIiwiZW1haWwiOiJtZWh1bC5rb3RoYXJpQGdyb3d0aDk5LmNvbSJ9.K-7DqH5c1MC_063ai3PbLXe8Xka6ljNiv2978hKFlldO7X5CcRQJl1MfyxsUv_MGBpkRPp9GsmvE2phrDOR1RJf3GQ85cBhOWaW6fEM6rotV4HW8-RbDyQtCLC2bHnZJlk6v5hZdLKKuaQWL8mWr3appCb_IKy0gnxdFyR_nMBzFPqITJRc_S1Lml9-x1RYVM_RgAZEDVOIu_mwRMIWVpP_WrUPie4-_yM4if__Ab5NjiDDhniv2K07VAq_xBu3EbVnIR1ccbPqWHL47cmn3WKQcz0iQQILC7CYgo2-F_j49ckjaofEoE-M54wpHrKhPl_9Gu3KniB2Z7Jk0pG4DcA'
+    };
+    
+    let stompClient = null;
+    
+    // Method 1: Native WebSocket
+    function connectWithNativeWS() {
+      showError('');
+      updateStatus('Connecting...', 'disconnected');
+      
+      try {
+        // Create native WebSocket connection
+        const ws = new WebSocket(CONFIG.wsUrl);
+        
+        ws.onopen = function() {
+          console.log('WebSocket connection opened');
+          
+          // Create STOMP client over native WebSocket
+        //   stompClient = Stomp.over(ws);
+        //   stompClient.debug = null; // Disable debug
+          
+        //   // Connect with STOMP protocol
+        //   stompClient.connect(
+        //     { Authorization: CONFIG.authToken },
+        //     onConnected,
+        //     onError
+        //   );
+
+        ws.send(`CONNECT\nAuthorization: Bearer eyJraWQiOiJybHRsNn...\n\n\0`);
+            updateStatus('Connected', 'connected');
+            showError('');
+            
+            // Subscribe to business topic
+            const topic = `/user/${CONFIG.businessId}/queue/messages`;
+            ws.send(`SUBSCRIBE\ndestination:${topic}\n\n\0`);
+            
+            console.log('Subscribed to:', topic);
+            
+            ws.onmessage = function(event) {
+                try {
+                const data = JSON.parse(event.data);
+                displayMessage(data);
+                } catch (error) {
+                console.error('Error parsing message:', error);
+                }
+            };
+        };
+        
+        ws.onerror = function(error) {
+          console.error('WebSocket error:', error);
+          showError('WebSocket connection failed. Check if server supports native WebSocket.');
+          updateStatus('Connection Failed', 'disconnected');
+        };
+        
+        ws.onclose = function(event) {
+          console.log('WebSocket closed:', event.code, event.reason);
+          updateStatus('Disconnected', 'disconnected');
+        };
+        
+      } catch (error) {
+        console.error('Failed to create WebSocket:', error);
+        showError('Failed to create WebSocket: ' + error.message);
+        updateStatus('Error', 'disconnected');
+      }
+    }
+    
+    // Method 2: SockJS (fallback)
+    function connectWithSockJS() {
+      showError('');
+      updateStatus('Connecting...', 'disconnected');
+      
+      // Load SockJS if not already loaded
+      if (typeof SockJS === 'undefined') {
+        showError('SockJS library not loaded. Add: <script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.1.4/sockjs.min.js"><\/script>');
+        return;
+      }
+      
+      try {
+        // SockJS expects HTTP/HTTPS URL
+        const socket = new SockJS(CONFIG.httpUrl);
+        stompClient = Stomp.over(socket);
+        stompClient.debug = null;
+        
+        stompClient.connect(
+          { Authorization: CONFIG.authToken },
+          onConnected,
+          onError
+        );
+      } catch (error) {
+        console.error('SockJS connection failed:', error);
+        showError('SockJS connection failed: ' + error.message);
+      }
+    }
+    
+    // Connection successful
+    function onConnected(frame) {
+      console.log('STOMP Connected:', frame);
+      updateStatus('Connected', 'connected');
+      showError('');
+      
+      // Subscribe to messages
+      const topic = `/user/${CONFIG.businessId}/queue/messages`;
+      stompClient.subscribe(topic, function(message) {
+        try {
+          const data = JSON.parse(message.body);
+          displayMessage(data);
+        } catch (error) {
+          console.error('Error parsing message:', error);
+        }
+      });
+      
+      console.log('Subscribed to:', topic);
+    }
+    
+    // Connection error
+    function onError(error) {
+      console.error('STOMP Error:', error);
+      showError('STOMP connection error: ' + (error.headers ? error.headers.message : error));
+      updateStatus('Error', 'disconnected');
+    }
+    
+    // Display message
+    function displayMessage(data) {
+      const messagesDiv = document.getElementById('messages');
+      const messageEl = document.createElement('div');
+      messageEl.className = 'message new';
+      
+      const time = new Date(data.timestamp).toLocaleTimeString();
+      
+      messageEl.innerHTML = `
+        <strong>[${data.type}]</strong> ${data.title}<br>
+        <div style="color: #666; margin: 5px 0;">${data.content}</div>
+        <small style="color: #999;">ID: ${data.id} | Time: ${time}</small>
+      `;
+      
+      messagesDiv.insertBefore(messageEl, messagesDiv.firstChild);
+      
+      setTimeout(() => messageEl.classList.remove('new'), 500);
+    }
+    
+    // Disconnect
+    function disconnect() {
+      if (stompClient && stompClient.connected) {
+        stompClient.disconnect(function() {
+          console.log('Disconnected');
+          updateStatus('Disconnected', 'disconnected');
+        });
+      } else {
+        updateStatus('Disconnected', 'disconnected');
+      }
+    }
+    
+    // Update status
+    function updateStatus(text, className) {
+      const statusEl = document.getElementById('status');
+      statusEl.textContent = text;
+      statusEl.className = `status ${className}`;
+    }
+    
+    // Show error
+    function showError(message) {
+      document.getElementById('error').textContent = message;
+    }
+  </script>
+</body>
+</html>

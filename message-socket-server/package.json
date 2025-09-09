@@ -1,0 +1,32 @@
+{
+  "name": "message-socket-server",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "nodemon server2.js",
+    "dev2": "nodemon server3.js",
+
+    "mock:email-sms": "nodemon email-sms-server.js",
+    "mock:email-sms:debug": "LOG_LEVEL=debug nodemon email-server.js",
+    "mock:email-sms:custom": "PORT=3001 nodemon email-sms-server.js",
+    
+    "mock:forms": "nodemon form-server.js",
+    "mock:form:debug": "LOG_LEVEL=debug nodemon form-server.js",
+    "mock:forms:custom": "PORT=3002 nodemon forms-server.js"
+    
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "nodemon": "^3.1.10",
+    "sockjs": "^0.3.24",
+    "stomp-broker-js": "^1.3.0",
+    "stompjs": "^2.3.3",
+    "ws": "^8.18.3"
+  }
+}
